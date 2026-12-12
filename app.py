@@ -98,7 +98,7 @@ if zatwierdz:
     except ValueError as err:
         st.error(str(err))
 
-# Szybka dostawa zbiorcza (osobny formularz poza blokiem st.form)
+# Szybka dostawa zbiorcza (wiele towarów naraz)
 with st.expander("Dostawa zbiorcza (wiele towarów naraz)"):
     with st.form(key="formularz_dostawa"):
         dostawa_tekst = st.text_area(
