@@ -98,7 +98,7 @@ if zatwierdz:
     except ValueError as err:
         st.error(str(err))
 
-# Szybka dostawa zbiorcza (np. dostawa kilku towarów tego samego dnia)
+# Szybka dostawa zbiorcza (osobny formularz poza blokiem st.form)
 with st.expander("Dostawa zbiorcza (wiele towarów naraz)"):
     with st.form(key="formularz_dostawa"):
         dostawa_tekst = st.text_area(
@@ -118,47 +118,47 @@ with st.expander("Dostawa zbiorcza (wiele towarów naraz)"):
         )
         zatwierdz_dostawe = st.form_submit_button("Zarejestruj dostawę")
 
-    if zatwierdz_dostawy:
-        try:
-            pozycje_dostawy: dict[str, int] = {}
-            kategorie_dostawy: dict[str, str] = {}
-            terminy_dostawy: dict[str, str] = {}
+        if zatwierdz_dostawy:
+            try:
+                pozycje_dostawy: dict[str, int] = {}
+                kategorie_dostawy: dict[str, str] = {}
+                terminy_dostawy: dict[str, str] = {}
 
-            for nr_linii, linia in enumerate(dostawa_tekst.splitlines(), start=1):
-                linia_cz = linia.strip()
-                if not linia_cz:
-                    continue
-                czesci = [c.strip() for c in linia_cz.split(";")]
-                if len(czesci) < 2:
-                    raise ValueError(
-                        f"Linia {nr_linii}: podaj co najmniej nazwę towaru i ilość po średniku."
-                    )
-                nazwa_poz = czesci[0]
-                try:
-                    ilosc_poz = int(czesci[1])
-                except ValueError as exc:
-                    raise ValueError(
-                        f"Linia {nr_linii}: ilość '{czesci[1]}' musi być liczbą całkowitą."
-                    ) from exc
+                for nr_linii, linia in enumerate(dostawa_tekst.splitlines(), start=1):
+                    linia_cz = linia.strip()
+                    if not linia_cz:
+                        continue
+                    czesci = [c.strip() for c in linia_cz.split(";")]
+                    if len(czesci) < 2:
+                        raise ValueError(
+                            f"Linia {nr_linii}: podaj co najmniej nazwę towaru i ilość po średniku."
+                        )
+                    nazwa_poz = czesci[0]
+                    try:
+                        ilosc_poz = int(czesci[1])
+                    except ValueError as exc:
+                        raise ValueError(
+                            f"Linia {nr_linii}: ilość '{czesci[1]}' musi być liczbą całkowitą."
+                        ) from exc
 
-                pozycje_dostawy[nazwa_poz] = ilosc_poz
-                if len(czesci) >= 3 and czesci[2]:
-                    kategorie_dostawy[nazwa_poz] = czesci[2]
-                if len(czesci) >= 4 and czesci[3]:
-                    terminy_dostawy[nazwa_poz] = czesci[3]
+                    pozycje_dostawy[nazwa_poz] = ilosc_poz
+                    if len(czesci) >= 3 and czesci[2]:
+                        kategorie_dostawy[nazwa_poz] = czesci[2]
+                    if len(czesci) >= 4 and czesci[3]:
+                        terminy_dostawy[nazwa_poz] = czesci[3]
 
-            st.session_state["towary"] = dostawa(
-                st.session_state["towary"],
-                pozycje=pozycje_dostawy,
-                kategorie=kategorie_dostawy,
-                terminy_waznosci=terminy_dostawy,
-                data_dostawy=data_dostawy,
-            )
-            st.success(
-                f"Zarejestrowano dostawę ({len(pozycje_dostawy)} poz.) z dnia {data_dostawy.isoformat()}."
-            )
-        except ValueError as err:
-            st.error(str(err))
+                st.session_state["towary"] = dostawa(
+                    st.session_state["towary"],
+                    pozycje=pozycje_dostawy,
+                    kategorie=kategorie_dostawy,
+                    terminy_waznosci=terminy_dostawy,
+                    data_dostawy=data_dostawy,
+                )
+                st.success(
+                    f"Zarejestrowano dostawę ({len(pozycje_dostawy)} poz.) z dnia {data_dostawy.isoformat()}."
+                )
+            except ValueError as err:
+                st.error(str(err))
 
 st.subheader("Aktualny stan magazynu")
 
