@@ -2,7 +2,6 @@ from datetime import date, timedelta
 import streamlit as st
 from magazyn import (
     KATEGORIE_DOMYSLNE,
-    dostawa,
     generuj_towary,
     przyjecie,
     sortuj_alfabetycznie,
@@ -17,7 +16,7 @@ st.set_page_config(
 st.title("Magazyn towarów spożywczych")
 st.caption(
     "Etap 1: dane wyłącznie w pamięci sesji (bez zapisu do pliku i bez bazy danych) — "
-    "kategorie, terminy ważności oraz daty przyjęć, dostaw i wydań."
+    "kategorie, terminy ważności oraz daty przyjęć i wydań."
 )
 
 if "towary" not in st.session_state:
@@ -84,4 +83,51 @@ if zatwierdz:
         else:
             st.session_state["towary"] = wydanie(
                 st.session_state["towary"],
-                nazwa
+                nazwa=towar,
+                n=int(ilosc),
+                data_wydania=data_operacji,
+            )
+            st.success(
+                f"Wydano {int(ilosc)} szt. ({towar.strip()}) | "
+                f"Data wydania: {data_operacji.isoformat()}"
+            )
+    except ValueError as err:
+        st.error(str(err))
+
+st.subheader("Aktualny stan magazynu")
+
+col_f1, col_f2, col_f3 = st.columns([2, 2, 1])
+with col_f1:
+    filtr_kategorii = st.selectbox(
+        label="Filtruj po kategorii",
+        options=["Wszystkie"] + wszystkie_kategorie,
+        index=0,
+    )
+with col_f2:
+    kolumna_sort = st.selectbox(
+        label="Sortuj alfabetycznie po kolumnie",
+        options=["nazwa", "kategoria", "termin_waznosci", "data_przyjecia", "data_wydania"],
+        index=0,
+    )
+with col_f3:
+    kierunek_sort = st.selectbox(
+        label="Kolejność",
+        options=["A → Z", "Z → A"],
+        index=0,
+    )
+
+df_widok = st.session_state["towary"].copy()
+if filtr_kategorii != "Wszystkie" and "kategoria" in df_widok.columns:
+    df_widok = df_widok[df_widok["kategoria"] == filtr_kategorii]
+
+df_widok = sortuj_alfabetycznie(
+    df_widok,
+    kolumna=kolumna_sort,
+    rosnaco=(kierunek_sort == "A → Z"),
+)
+
+st.dataframe(
+    df_widok,
+    use_container_width=True,
+    hide_index=True,
+)
