@@ -24,7 +24,7 @@ KATEGORIE_DOMYSLNE: list[str] = [
 
 
 def _format_daty(d: date | str | None) -> str:
-    """Zamienia datę na czytelny tekst RRRR-MM-DD lub zwraca '-' gdy brak."""
+    """Zamienia datę na tekst RRRR-MM-DD lub zwraca '-' gdy brak."""
     if d is None or d == "" or d == "-":
         return "-"
     if isinstance(d, date):
@@ -37,7 +37,7 @@ def sortuj_alfabetycznie(
     kolumna: str = "nazwa",
     rosnaco: bool = True,
 ) -> pd.DataFrame:
-    """Zwraca posortowaną alfabetycznie kopię DataFrame (bez rozróżniania wielkości liter)."""
+    """Zwraca posortowaną alfabetycznie kopię DataFrame."""
     if kolumna not in df.columns:
         return df.copy()
 
@@ -97,4 +97,79 @@ def przyjecie(
     data_przyjecia: date | str | None = None,
 ) -> pd.DataFrame:
     """Dodaje n sztuk towaru do kopii DataFrame i aktualizuje datę przyjęcia."""
-    nazwa_czyszczona
+    nazwa_czyszczona = nazwa.strip()
+    if not nazwa_czyszczona:
+        raise ValueError("Nazwa towaru nie może być pusta.")
+    if n <= 0:
+        raise ValueError("Liczba przyjmowanych sztuk musi być większa od 0.")
+
+    wynik = df.copy()
+    data_rej = _format_daty(data_przyjecia if data_przyjecia is not None else date.today())
+    termin_str = _format_daty(
+        termin_waznosci
+        if termin_waznosci is not None
+        else (date.today() + timedelta(days=180))
+    )
+    kat_czyszczona = (kategoria or "Pozostałe spożywcze").strip()
+
+    maska = wynik["nazwa"] == nazwa_czyszczona
+    if maska.any():
+        obecna = int(wynik.loc[maska, "liczba"].iloc[0])
+        wynik.loc[maska, "liczba"] = obecna + int(n)
+        wynik.loc[maska, "data_przyjecia"] = data_rej
+        if termin_waznosci is not None:
+            wynik.loc[maska, "termin_waznosci"] = termin_str
+        if kategoria:
+            wynik.loc[maska, "kategoria"] = kat_czyszczona
+        return wynik
+
+    nowy_wiersz = pd.DataFrame(
+        [
+            {
+                "nazwa": nazwa_czyszczona,
+                "liczba": int(n),
+                "kategoria": kat_czyszczona,
+                "termin_waznosci": termin_str,
+                "data_przyjecia": data_rej,
+                "data_wydania": "-",
+            }
+        ],
+        columns=[
+            "nazwa",
+            "liczba",
+            "kategoria",
+            "termin_waznosci",
+            "data_przyjecia",
+            "data_wydania",
+        ],
+    )
+    return pd.concat([wynik, nowy_wiersz], ignore_index=True)
+
+
+def wydanie(
+    df: pd.DataFrame,
+    nazwa: str,
+    n: int,
+    data_wydania: date | str | None = None,
+) -> pd.DataFrame:
+    """Wydaje n sztuk towaru z kopii DataFrame i zapisuje datę wydania. Przy stanie 0 wiersz zostaje."""
+    nazwa_czyszczona = nazwa.strip()
+    if not nazwa_czyszczona:
+        raise ValueError("Nazwa towaru nie może być pusta.")
+    if n <= 0:
+        raise ValueError("Liczba wydawanych sztuk musi być większa od 0.")
+
+    wynik = df.copy()
+    maska = wynik["nazwa"] == nazwa_czyszczona
+
+    if not maska.any():
+        raise ValueError(f"Towar '{nazwa_czyszczona}' nie istnieje w magazynie.")
+
+    obecna = int(wynik.loc[maska, "liczba"].iloc[0])
+    if int(n) > obecna:
+        raise ValueError(
+            f"Za mało towaru '{nazwa_czyszczona}': dostępnych {obecna} szt., żądano {n} szt."
+        )
+
+    data_wyd = _format_daty(data_wydania if data_wydania is not None else date.today())
+    wynik.loc[maska, "liczba"] = obecna - int(n)
