@@ -183,4 +183,18 @@ with col_f3:
         index=0,
     )
 
-df_widok = st.session_state["
+df_widok = st.session_state["towary"].copy()
+if filtr_kategorii != "Wszystkie" and "kategoria" in df_widok.columns:
+    df_widok = df_widok[df_widok["kategoria"] == filtr_kategorii]
+
+df_widok = sortuj_alfabetycznie(
+    df_widok,
+    kolumna=kolumna_sort,
+    rosnaco=(kierunek_sort == "A → Z"),
+)
+
+st.dataframe(
+    df_widok,
+    use_container_width=True,
+    hide_index=True,
+)
